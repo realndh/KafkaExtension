@@ -234,15 +234,16 @@ topic=telemetry, partition=1, offset=42
 
 ```javascript
 let data = events["Me_KafkaMessageReceived"].eventData;
-logger.info(
-    "Kafka 레코드: topic=" + data.topic
-    + ", partition=" + data.partition
-    + ", offset=" + data.offset
-    + ", key=" + data.key
-    + ", message=" + data.message
-);
 
-var payload = JSON.parse(data.message);
+logger.warn("KafkaMessageReceived");
+logger.warn("| topic=" + data.topic);
+logger.warn("| partition=" + data.partition);
+logger.warn("| offset=" + data.offset);
+logger.warn("| key=" + data.key);
+logger.warn("| timestamp=" + data.timestamp);
+logger.warn("| payload=" + data.message);
+
+let payload = JSON.parse(data.message);
 ```
 
 4. ThingWorx Composer에서 `MyKafkaThing`을 열고 **Services** 화면의 `startConsumer` 서비스를 실행합니다. 현재 실행 상태는 `isConsumerRunning` 서비스를 실행하여 확인합니다. 필요한 경우 ThingWorx 서버 측 JavaScript Service에서도 다음과 같이 호출할 수 있습니다.

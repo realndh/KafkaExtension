@@ -234,15 +234,16 @@ topic=telemetry, partition=1, offset=42
 
 ```javascript
 let data = events["Me_KafkaMessageReceived"].eventData;
-logger.info(
-    "Kafka record: topic=" + data.topic
-    + ", partition=" + data.partition
-    + ", offset=" + data.offset
-    + ", key=" + data.key
-    + ", message=" + data.message
-);
 
-var payload = JSON.parse(data.message);
+logger.warn("KafkaMessageReceived");
+logger.warn("| topic=" + data.topic);
+logger.warn("| partition=" + data.partition);
+logger.warn("| offset=" + data.offset);
+logger.warn("| key=" + data.key);
+logger.warn("| timestamp=" + data.timestamp);
+logger.warn("| payload=" + data.message);
+
+let payload = JSON.parse(data.message);
 ```
 
 4. In ThingWorx Composer, open `MyKafkaThing`, go to **Services**, and execute `startConsumer`. Execute `isConsumerRunning` to check its current state. If needed, the same services can also be called from a ThingWorx server-side JavaScript service:

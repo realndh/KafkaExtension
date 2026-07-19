@@ -106,7 +106,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
                 dataShape = @ThingworxDataShapeDefinition(fields = {
                         @ThingworxFieldDefinition(name = "topic", baseType = "STRING", ordinal = 0,
                                 description = "Default topic to publish to. Required only when sendMessage is used.",
-                                aspects = {"friendlyName:Topic"}),
+                                aspects = {"defaultValue:demo", "friendlyName:Topic"}),
                         @ThingworxFieldDefinition(name = "linger.ms", baseType = "INTEGER", ordinal = 1,
                                 description = "Delay in milliseconds used to batch records.",
                                 aspects = {"defaultValue:5", "friendlyName:Linger Time (ms)"}),
