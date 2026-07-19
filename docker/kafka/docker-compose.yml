@@ -1,0 +1,314 @@
+# docker-compose.yaml
+#
+# 구성 목적:
+# - Kafka를 Docker Compose로 실행
+# - ZooKeeper 없이 KRaft 모드 사용
+# - Kafka 브로커 자체에 SASL/PLAIN ID/PW 인증 적용
+# - Kafka UI에도 웹 로그인 ID/PW 적용
+#
+# 접속 정보:
+# - Kafka UI 접속:
+#     http://localhost:18080
+#
+# - Kafka UI 웹 로그인:
+#     ID: uiadmin
+#     PW: uiadmin-secret
+#
+# - Kafka 브로커 접속:
+#     내 PC에서 접속: localhost:9092
+#     Docker 내부에서 접속: kafka:29092
+#
+# - Kafka 브로커 인증 계정:
+#     admin / admin-secret  : Kafka UI가 Kafka 브로커에 접속할 때 사용
+#     app   / app-secret    : 일반 Producer/Consumer 테스트용
+#     broker / broker-secret: Kafka 브로커 내부 통신용
+
+services:
+  kafka:
+    container_name: kafka
+
+    # Confluent Kafka Docker 이미지
+    # 8.3.0은 Confluent Platform 8.3 계열 이미지입니다.
+    image: confluentinc/cp-kafka:8.3.0
+
+    restart: unless-stopped
+
+    ports:
+      # 호스트 PC에서 Kafka 접속용 포트
+      #
+      # Java / Python / Node.js 같은 애플리케이션에서는
+      # bootstrap.servers=localhost:9092 로 접속합니다.
+      - "9092:9092"
+
+    environment:
+      # ------------------------------------------------------------
+      # KRaft 기본 설정
+      # ------------------------------------------------------------
+
+      # KRaft 모드에서 사용하는 Kafka 노드 ID
+      # 단일 브로커이므로 1로 지정합니다.
+      KAFKA_NODE_ID: 1
+
+      # 이 노드가 broker와 controller 역할을 모두 수행하게 합니다.
+      #
+      # broker:
+      #   메시지 저장, Producer/Consumer 요청 처리
+      #
+      # controller:
+      #   Kafka 클러스터 메타데이터 관리
+      #
+      # broker,controller:
+      #   로컬 개발용 단일 노드 구성
+      KAFKA_PROCESS_ROLES: broker,controller
+
+      # KRaft controller quorum 설정
+      #
+      # 형식:
+      #   nodeId@host:port
+      #
+      # 여기서는 node.id=1인 kafka 컨테이너가
+      # kafka:29093 주소에서 controller 역할을 수행합니다.
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+
+      # Kafka 클러스터 고유 ID
+      #
+      # 주의:
+      # - 처음 Kafka 데이터 디렉터리를 초기화할 때 사용됩니다.
+      # - 이미 kafka_data 볼륨이 만들어진 뒤 이 값을 바꾸면 오류가 날 수 있습니다.
+      # - 초기화가 필요하면 docker compose down -v 로 볼륨을 삭제하세요.
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+
+      # ------------------------------------------------------------
+      # Listener 설정
+      # ------------------------------------------------------------
+      #
+      # INTERNAL:
+      #   Docker Compose 내부 컨테이너 간 통신용
+      #   kafka-ui -> kafka 접속 시 사용
+      #
+      # EXTERNAL:
+      #   내 PC에서 Kafka 접속용
+      #   localhost:9092 로 접속
+      #
+      # CONTROLLER:
+      #   KRaft controller 내부 통신용
+      #
+      # INTERNAL / EXTERNAL은 SASL 인증 사용
+      # CONTROLLER는 단일 로컬 개발 구성이므로 PLAINTEXT 사용
+
+      # Kafka가 실제로 열어둘 listener 주소입니다.
+      KAFKA_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://0.0.0.0:9092,CONTROLLER://kafka:29093
+
+      # Kafka가 클라이언트에게 알려주는 접속 주소입니다.
+      #
+      # Docker 내부 컨테이너:
+      #   kafka:29092
+      #
+      # 내 PC 애플리케이션:
+      #   localhost:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+
+      # listener 이름과 보안 프로토콜 매핑
+      #
+      # INTERNAL:
+      #   Docker 내부 Kafka 접속도 SASL 인증 필요
+      #
+      # EXTERNAL:
+      #   localhost:9092 접속도 SASL 인증 필요
+      #
+      # CONTROLLER:
+      #   KRaft controller 통신용
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:SASL_PLAINTEXT,EXTERNAL:SASL_PLAINTEXT,CONTROLLER:PLAINTEXT
+
+      # 브로커 간 통신에 사용할 listener
+      #
+      # 단일 브로커이지만 Kafka 설정상 명시해둡니다.
+      # INTERNAL listener는 SASL_PLAINTEXT로 보호됩니다.
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      # KRaft controller 통신에 사용할 listener
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      # ------------------------------------------------------------
+      # SASL/PLAIN 인증 설정
+      # ------------------------------------------------------------
+      #
+      # SASL/PLAIN:
+      #   username/password 기반 인증 방식입니다.
+      #
+      # SASL_PLAINTEXT:
+      #   SASL 인증은 사용하지만 SSL 암호화는 사용하지 않는 방식입니다.
+      #
+      # 중요:
+      # - 로컬 개발용으로는 편합니다.
+      # - 운영 환경에서는 SASL_SSL 사용을 권장합니다.
+
+      # Kafka에서 활성화할 SASL 메커니즘
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+
+      # 브로커 내부 통신에 사용할 SASL 메커니즘
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+
+      # INTERNAL listener의 SASL/PLAIN JAAS 설정
+      #
+      # username/password:
+      #   브로커가 다른 브로커에 접속할 때 사용할 계정
+      #
+      # user_broker:
+      #   broker 사용자의 비밀번호
+      #
+      # user_admin:
+      #   admin 사용자의 비밀번호
+      #   Kafka UI가 이 계정으로 Kafka 브로커에 접속합니다.
+      #
+      # user_app:
+      #   일반 애플리케이션 테스트용 사용자
+      KAFKA_LISTENER_NAME_INTERNAL_PLAIN_SASL_JAAS_CONFIG: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required username="broker" password="broker-secret" user_broker="broker-secret" user_admin="admin-secret" user_app="app-secret";
+
+      # EXTERNAL listener의 SASL/PLAIN JAAS 설정
+      #
+      # 내 PC에서 localhost:9092 로 접속하는 클라이언트도
+      # admin 또는 app 계정으로 인증해야 합니다.
+      KAFKA_LISTENER_NAME_EXTERNAL_PLAIN_SASL_JAAS_CONFIG: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required username="broker" password="broker" user_broker="broker" user_admin="admin" user_app="app";
+
+      # ------------------------------------------------------------
+      # 단일 브로커용 내부 토픽 설정
+      # ------------------------------------------------------------
+
+      # Consumer Group offset 저장 토픽의 replication factor
+      #
+      # 단일 브로커에서는 replication factor를 1로 해야 합니다.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+      # Transaction 상태 로그 토픽 replication factor
+      #
+      # 단일 브로커이므로 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+      # Transaction 상태 로그 최소 ISR
+      #
+      # 단일 브로커이므로 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      # Consumer Group 초기 rebalance 지연 시간
+      #
+      # 로컬 테스트에서는 빠르게 반응하도록 0 사용
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+      # Topic 자동 생성 허용
+      #
+      # 개발 편의용입니다.
+      # 운영 환경에서는 false 권장
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+      # 기본 partition 개수
+      KAFKA_NUM_PARTITIONS: 3
+
+      # Kafka 메시지 데이터 저장 경로
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+    volumes:
+      # Kafka 데이터 유지용 named volume
+      - kafka_data:/var/lib/kafka/data
+
+    healthcheck:
+      # SASL 인증이 적용되었으므로 healthcheck도 인증 설정 파일을 임시 생성해서 확인합니다.
+      test:
+        [
+          "CMD-SHELL",
+          "cat > /tmp/kafka-client.properties <<EOF
+
+            security.protocol=SASL_PLAINTEXT
+
+            sasl.mechanism=PLAIN
+
+            sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username=\"admin\" password=\"admin-secret\";
+
+            EOF
+
+            kafka-topics --bootstrap-server kafka:29092 --command-config /tmp/kafka-client.properties --list > /dev/null 2>&1"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - kafka-net
+
+  kafka-ui:
+    container_name: kafka-ui
+
+    # Kafka 관리용 Web UI
+    image: ghcr.io/kafbat/kafka-ui:latest
+
+    restart: unless-stopped
+
+    ports:
+      # 8080 포트가 이미 사용 중이라고 하셨으므로
+      # 호스트 포트는 18080으로 변경했습니다.
+      #
+      # 접속:
+      #   http://localhost:18080
+      - "18080:8080"
+
+    environment:
+      # ------------------------------------------------------------
+      # Kafka UI에서 표시할 Kafka 클러스터 정보
+      # ------------------------------------------------------------
+
+      # Kafka UI 화면에 표시되는 클러스터 이름
+      KAFKA_CLUSTERS_0_NAME: local-kafka
+
+      # Kafka UI 컨테이너가 Kafka 브로커에 접속할 주소
+      #
+      # kafka-ui는 Docker 내부 컨테이너이므로
+      # localhost:9092가 아니라 kafka:29092를 사용해야 합니다.
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+
+      # ------------------------------------------------------------
+      # Kafka UI -> Kafka 브로커 SASL 인증 설정
+      # ------------------------------------------------------------
+      #
+      # Kafka 브로커가 SASL_PLAINTEXT를 요구하므로
+      # Kafka UI도 동일하게 SASL 설정을 넣어야 합니다.
+      #
+      # 여기서는 admin / admin-secret 계정으로 Kafka 브로커에 접속합니다.
+
+      KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_MECHANISM: PLAIN
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_JAAS_CONFIG: >
+        org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="admin-secret";
+
+      # Kafka UI 동적 설정 허용
+      DYNAMIC_CONFIG_ENABLED: "true"
+
+      # ------------------------------------------------------------
+      # Kafka UI 웹 로그인 설정
+      # ------------------------------------------------------------
+      #
+      # 브라우저에서 http://localhost:18080 접속 시
+      # 로그인 화면이 표시됩니다.
+      #
+      # Kafka UI 로그인:
+      #   ID: uiadmin
+      #   PW: uiadmin-secret
+
+      AUTH_TYPE: "LOGIN_FORM"
+      SPRING_SECURITY_USER_NAME: admin
+      SPRING_SECURITY_USER_PASSWORD: admin
+
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+    networks:
+      - kafka-net
+
+volumes:
+  kafka_data:
+
+networks:
+  kafka-net:
+    driver: bridge

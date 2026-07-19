@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<Entities majorVersion="10" minorVersion="1" schemaVersion="1041">
+    <DataShapes>
+        <DataShape baseDataShape="" description="Kafka message payload received by the background consumer."
+                   documentationContent="" homeMashup="" name="KafkaMessageReceivedDataShape"
+                   projectName="kafka" tags="">
+            <Owner name="Administrator" type="User"/>
+            <avatar/>
+            <DesignTimePermissions>
+                <Create/>
+                <Read/>
+                <Update/>
+                <Delete/>
+                <Metadata/>
+            </DesignTimePermissions>
+            <RunTimePermissions/>
+            <VisibilityPermissions>
+                <Visibility/>
+            </VisibilityPermissions>
+            <ConfigurationTableDefinitions/>
+            <ConfigurationTables/>
+            <FieldDefinitions>
+                <FieldDefinition aspect.isPrimaryKey="false" baseType="STRING"
+                                 description="Topic from which the record was received."
+                                 name="topic" ordinal="0"/>
+                <FieldDefinition aspect.isPrimaryKey="false" baseType="INTEGER"
+                                 description="Partition containing the record."
+                                 name="partition" ordinal="1"/>
+                <FieldDefinition aspect.isPrimaryKey="false" baseType="LONG"
+                                 description="Record offset within the partition."
+                                 name="offset" ordinal="2"/>
+                <FieldDefinition aspect.isPrimaryKey="false" baseType="STRING"
+                                 description="Record key, or null when no key was supplied."
+                                 name="key" ordinal="3"/>
+                <FieldDefinition aspect.isPrimaryKey="false" baseType="STRING"
+                                 description="Deserialized record value."
+                                 name="message" ordinal="4"/>
+                <FieldDefinition aspect.isPrimaryKey="false" baseType="DATETIME"
+                                 description="Timestamp stored in the Kafka record."
+                                 name="timestamp" ordinal="5"/>
+            </FieldDefinitions>
+        </DataShape>
+    </DataShapes>
+</Entities>

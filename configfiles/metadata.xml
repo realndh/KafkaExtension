@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Entities>
+    <ExtensionPackages>
+        <ExtensionPackage
+                dependsOn=""
+                description=""
+                haCompatible="false"
+                minimumThingWorxVersion="10.1.0"
+                name="KafkaExtension"
+                packageVersion="1.0.0"
+                vendor="">
+            <JarResources/>
+        </ExtensionPackage>
+    </ExtensionPackages>
+    <ThingPackages>
+        <ThingPackage
+                className="com.thingworx.kafka.things.KafkaThing"
+                description=""
+                name="KafkaThingPackage">
+        </ThingPackage>
+    </ThingPackages>
+    <ThingTemplates>
+        <ThingTemplate
+                description=""
+                name="KafkaThing"
+                projectName="kafka"
+                thingPackage="KafkaThingPackage">
+        </ThingTemplate>
+    </ThingTemplates>
+</Entities>

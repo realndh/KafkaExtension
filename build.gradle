@@ -1,0 +1,177 @@
+plugins {
+    id 'java'
+    id 'eclipse'
+}
+
+import groovy.xml.XmlParser
+import groovy.xml.XmlUtil
+
+defaultTasks 'clean', 'build'
+
+group = 'com.thingworx.kafka'
+version = providers.gradleProperty('packageVersion').getOrElse('1.0.0')
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+ext {
+    startTime = new Date()
+    extensionProperties = new Properties()
+
+    def propertyFile = file('extension.properties')
+    if (propertyFile.exists()) {
+        propertyFile.withInputStream { extensionProperties.load(it) }
+        extensionProperties.each { key, value -> project.ext.set(key.toString(), value) }
+    } else {
+        logger.warn('extension.properties does not exist; extension metadata may be incomplete.')
+    }
+
+    package_version = project.findProperty('package_version') ?: version.toString()
+    project_vendor = project.findProperty('project_vendor') ?: ''
+    twx_eclipse_plugin_version = project.findProperty('twx_eclipse_plugin_version') ?: ''
+    buildNumber = System.getenv('BUILD_NUMBER') ?: package_version
+    jarName = project.name.toLowerCase().replace(' ', '_')
+    zipName = project.name
+}
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    // Dependencies in this configuration are packaged in the ThingWorx extension ZIP.
+    extensionRuntime
+    implementation.extendsFrom(extensionRuntime)
+    importedProjectJar
+}
+
+dependencies {
+    // ThingWorx supplies these libraries at runtime; they must not be packaged again.
+    compileOnly fileTree(dir: 'twx-lib', include: '*.jar')
+
+    // This version of the Kafka library already exists on the ThingWorx Server, so it is needed only at compile time.
+    compileOnly('org.apache.kafka:kafka-clients:3.9.1') {
+        exclude group: 'org.slf4j', module: 'slf4j-api'
+    }
+
+    implementation fileTree(dir: 'lib', include: '*.jar')
+    importedProjectJar fileTree(dir: 'lib', include: jarName + '.jar')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+sourceSets {
+    main.java.srcDir 'src'
+}
+
+tasks.named('jar', Jar) {
+    archiveBaseName = jarName
+
+    manifest {
+        attributes(
+            'Created-By': "${System.getProperty('java.version')} (${System.getProperty('java.vendor')})",
+            'Built-By': 'Eclipse Plugin for ThingWorx Extension Development ' + twx_eclipse_plugin_version,
+            'Build-Date': startTime,
+            'Package-Title': project.name,
+            'Package-Version': buildNumber,
+            'Package-Vendor': project_vendor
+        )
+    }
+
+    from {
+        configurations.importedProjectJar.collect { it.directory ? it : zipTree(it) }
+    }
+}
+
+def generatedMetadata = layout.buildDirectory.file('generated/extension/metadata.xml')
+
+tasks.register('prepareMetadata') {
+    dependsOn tasks.named('jar')
+    inputs.file(layout.projectDirectory.file('configfiles/metadata.xml'))
+    inputs.files(configurations.extensionRuntime)
+    inputs.files(fileTree('lib') {
+        include '**/*.jar'
+        exclude jarName + '.jar'
+    })
+    outputs.file(generatedMetadata)
+
+    doLast {
+        def metadataFile = file('configfiles/metadata.xml')
+        def xml = new XmlParser(false, true).parse(metadataFile)
+        def extensionPackage = xml.ExtensionPackages.ExtensionPackage[0]
+        if (extensionPackage == null) {
+            throw new GradleException("ExtensionPackage is missing from ${metadataFile}")
+        }
+
+        def jarResources = extensionPackage.JarResources[0]
+        if (jarResources == null) {
+            jarResources = extensionPackage.appendNode('JarResources')
+        }
+
+        def packagedJars = new LinkedHashSet<String>()
+        packagedJars.add(tasks.named('jar', Jar).get().archiveFileName.get())
+        packagedJars.addAll(configurations.extensionRuntime.files.collect { it.name })
+        packagedJars.addAll(fileTree('lib') {
+            include '**/*.jar'
+            exclude jarName + '.jar'
+        }.files.collect { it.name })
+
+        def declaredJars = jarResources.FileResource.collect {
+            it.attribute('file')?.toString()
+        } as Set
+
+        packagedJars.sort().each { fileName ->
+            if (!declaredJars.contains(fileName)) {
+                jarResources.appendNode('FileResource', [
+                    description: '',
+                    file       : fileName,
+                    type       : 'JAR'
+                ])
+            }
+        }
+
+        def outputFile = generatedMetadata.get().asFile
+        outputFile.parentFile.mkdirs()
+        outputFile.text = XmlUtil.serialize(xml)
+    }
+}
+
+tasks.register('createZip', Zip) {
+    dependsOn tasks.named('prepareMetadata')
+    archiveBaseName = zipName
+
+    from(generatedMetadata)
+    from(tasks.named('jar')) {
+        into 'lib/common'
+    }
+    from(configurations.extensionRuntime) {
+        into 'lib/common'
+    }
+    from('lib') {
+        include '**/*.jar'
+        exclude jarName + '.jar'
+        into 'lib/common'
+    }
+    from('Entities') {
+        include '**/*.xml'
+        into 'Entities'
+    }
+    from('Localization') {
+        include '**/*.json'
+        into 'Localization'
+    }
+    from('ui') {
+        include '**/*.*'
+        into 'ui'
+    }
+}
+
+tasks.named('build') {
+    finalizedBy tasks.named('createZip')
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<Entities build="b195" majorVersion="10" minorVersion="1"
+          modelPersistenceProviderPackage="PostgresPersistenceProviderPackage" revision="1" schemaVersion="1210"
+          universal="">
+    <Projects>
+        <Project artifactId="" aspect.projectType="Component"
+                 dependsOn="{&quot;extensions&quot;:&quot;&quot;,&quot;projects&quot;:&quot;&quot;}" description=""
+                 documentationContent="" groupId="" homeMashup="" lastModifiedDate="2026-07-19T09:24:46.455Z"
+                 minPlatformVersion="" name="Kafka" packageVersion="1.0.0" projectName="Kafka" publishResult=""
+                 state="DRAFT" tags="">
+            <Owner name="Administrator" type="User"/>
+            <avatar/>
+            <DesignTimePermissions>
+                <Create/>
+                <Read/>
+                <Update/>
+                <Delete/>
+                <Metadata/>
+            </DesignTimePermissions>
+            <RunTimePermissions/>
+            <VisibilityPermissions>
+                <Visibility/>
+            </VisibilityPermissions>
+            <ConfigurationTableDefinitions/>
+            <ConfigurationTables/>
+            <ConfigurationChanges>
+                <ConfigurationChange changeAction="CREATE" changeReason="header : name : updated&#10;"
+                                     timestamp="2026-07-19T09:24:46.454Z" user="Administrator"/>
+            </ConfigurationChanges>
+        </Project>
+    </Projects>
+</Entities>

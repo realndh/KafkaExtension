@@ -1,0 +1,45 @@
+# Codex local configuration
+/.codex/
+
+# Gradle caches and build outputs
+/.gradle/
+/build/
+/out/
+
+# Eclipse-generated files
+/bin/
+/.settings/
+/.classpath
+/.project
+/.metadata/
+
+# IntelliJ IDEA
+/.idea/
+*.iml
+
+# Visual Studio Code
+/.vscode/
+
+# Generated documentation and presentation artifacts
+/outputs/
+
+# Logs and JVM crash reports
+*.log
+hs_err_pid*
+replay_pid*
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
